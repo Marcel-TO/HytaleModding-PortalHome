@@ -18,6 +18,7 @@ import com.hypixel.hytale.server.core.util.thread.TickingThread;
 import java.util.concurrent.TimeUnit;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import net.marcelto.hytale.PortalHome;
 import org.joml.Vector3d;
 
 /** Shared block handling for the instance teleport interactions. */
@@ -61,25 +62,29 @@ final class TeleportBlockUtil {
 
     final int blockId = blockSection.get(x, y, z);
 
-    world.scheduleAfter(
-        () ->
-            chunkStore
-                .getChunkSectionReferenceAtBlockAsync(x, y, z, GetChunkFlags.NO_GENERATE)
-                .thenAcceptAsync(
-                    delayedRef -> {
-                      if (delayedRef == null || !delayedRef.isValid()) return;
+    PortalHome.get()
+        .getTaskRegistry()
+        .schedule(
+            () ->
+                chunkStore
+                    .getChunkSectionReferenceAtBlockAsync(x, y, z, GetChunkFlags.NO_GENERATE)
+                    .thenAcceptAsync(
+                        delayedRef -> {
+                          if (delayedRef == null || !delayedRef.isValid()) return;
 
-                      final var delayedSection =
-                          chunkStore
-                              .getStore()
-                              .getComponent(delayedRef, BlockSection.getComponentType());
-                      if (delayedSection == null || delayedSection.get(x, y, z) != blockId) return;
+                          final var delayedSection =
+                              chunkStore
+                                  .getStore()
+                                  .getComponent(delayedRef, BlockSection.getComponentType());
+                          if (delayedSection == null || delayedSection.get(x, y, z) != blockId)
+                            return;
 
-                      setEmpty(chunkStore, delayedRef, x, y, z);
-                    },
-                    world),
-        (long) (delaySeconds * TickingThread.NANOS_IN_ONE_SECOND),
-        TimeUnit.NANOSECONDS);
+                          setEmpty(chunkStore, delayedRef, x, y, z);
+                        },
+                        world),
+            (long) (delaySeconds * TickingThread.NANOS_IN_ONE_SECOND),
+            TimeUnit.NANOSECONDS,
+            world);
   }
 
   /**

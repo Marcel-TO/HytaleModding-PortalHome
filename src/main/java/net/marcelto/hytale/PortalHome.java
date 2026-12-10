@@ -18,9 +18,17 @@ public class PortalHome extends JavaPlugin {
 
   public static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
 
+  private static PortalHome instance;
+
   public PortalHome(@Nonnull JavaPluginInit init) {
     super(init);
+    instance = this;
     LOGGER.atInfo().log("Initializing PortalHome...");
+  }
+
+  @Nonnull
+  public static PortalHome get() {
+    return instance;
   }
 
   @Override
